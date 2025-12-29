@@ -1,0 +1,18 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+    This is now the single, primary theme for your entire application.
+    It uses the modern Material 3 components and supports both Day and Night modes.
+    -->
+    <style name="Theme.Achievementpersonal" parent="Theme.Material3.DayNight.NoActionBar">
+        <!--
+        Customize your theme here.
+        You can define primary colors, font styles, etc.
+        Example:
+        <item name="colorPrimary">@color/purple_500</item>
+        <item name="colorPrimaryVariant">@color/purple_700</item>
+        <item name="colorOnPrimary">@color/white</item>
+        -->
+    </style>
+
+</resources>

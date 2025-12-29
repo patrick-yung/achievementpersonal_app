@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">AchievementPersonal</string>
+
+    <!-- Add these new strings for activity_main.xml -->
+    <string name="app_title_text">ACHIEVEMENT TRACKER</string>
+    <string name="app_subtitle_text">Track Your Real-Life Progress</string>
+    <string name="get_started_button_text">GET STARTED</string>
+    <string name="login_prompt_text">Already have an account? Login</string>
+    <string name="footer_text">© 2024 Achievement Tracker</string>
+    <string name="title_activity_camera">CameraActivity</string>
+</resources>
