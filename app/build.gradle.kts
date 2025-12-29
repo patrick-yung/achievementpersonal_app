@@ -50,6 +50,7 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
 
     // ADD LOTTIE LIBRARY HERE
+    implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation("com.google.android.material:material:<latest_version>")
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

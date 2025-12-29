@@ -15,6 +15,7 @@ class AchievementListActivity : AppCompatActivity() {
     private lateinit var achievementAdapter: AchievementAdapter
 
     // Register for activity result from CameraActivity
+    // In the cameraResultLauncher callback in AchievementListActivity.kt:
     private val cameraResultLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -23,15 +24,19 @@ class AchievementListActivity : AppCompatActivity() {
             val achievementId = data?.getIntExtra("achievement_id", -1) ?: -1
             val completed = data?.getBooleanExtra("completed", false) ?: false
             val photosTaken = data?.getIntExtra("photos_taken", 0) ?: 0
+            val photoUris = data?.getStringArrayExtra("photo_uris") ?: emptyArray()
 
-            if (achievementId != -1 && completed) {
-                // Find and update the achievement
+            if (achievementId != -1) {
+                // Find and update the achievement using the adapter's getter method
                 val currentAchievements = achievementAdapter.getCurrentAchievements()
                 val updatedAchievements = currentAchievements.map { achievement ->
                     if (achievement.id == achievementId) {
+                        // You'll need to update your Achievement model to store photo URIs
+                        // For now, we'll create a custom copy
                         achievement.copy(
-                            isCompleted = true,
+                            isCompleted = completed,
                             currentCount = photosTaken
+                            // Note: You need to add a photoUris field to your Achievement model
                         )
                     } else {
                         achievement
@@ -40,12 +45,16 @@ class AchievementListActivity : AppCompatActivity() {
 
                 achievementAdapter.updateAchievements(updatedAchievements)
 
-                Toast.makeText(
-                    this,
-                    "Achievement completed! $photosTaken photo(s) taken.",
-                    Toast.LENGTH_LONG
-                ).show()
+                if (completed) {
+                    Toast.makeText(
+                        this,
+                        "Achievement completed! $photosTaken photo(s) taken.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
+        } else if (result.resultCode == RESULT_CANCELED) {
+            Toast.makeText(this, "Camera operation cancelled", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -126,6 +135,33 @@ class AchievementListActivity : AppCompatActivity() {
                 iconResId = R.drawable.ic_menu_compass,
                 isCompleted = false,
                 type = AchievementType.CHECKBOX
+            ),
+            Achievement(
+                id = 3,
+                title = "Read 20 pages",
+                description = "Daily reading habit",
+                categoryId = categoryId,
+                iconResId = R.drawable.ic_menu_edit,
+                isCompleted = true,
+                type = AchievementType.CHECKBOX
+            ),
+            Achievement(
+                id = 4,
+                title = "Exercise 30 minutes",
+                description = "Daily workout",
+                categoryId = categoryId,
+                iconResId = R.drawable.ic_menu_camera,
+                isCompleted = false,
+                type = AchievementType.CHECKBOX
+            ),
+            Achievement(
+                id = 5,
+                title = "Meditate 10 minutes",
+                description = "Mindfulness practice",
+                categoryId = categoryId,
+                iconResId = R.drawable.ic_dialog_info,
+                isCompleted = false,
+                type = AchievementType.CHECKBOX
             )
         )
     }
@@ -184,24 +220,4 @@ class AchievementListActivity : AppCompatActivity() {
             )
         )
     }
-
-    // Add this extension function to AchievementAdapter to get current achievements
-    fun AchievementAdapter.getCurrentAchievements(): List<Achievement> {
-        // This assumes you have access to the achievements list
-        // You might need to make achievements public or add a getter method
-        return this@AchievementListActivity.getPrivateAchievements()
-    }
-
-    private fun getPrivateAchievements(): List<Achievement> {
-        // This is a workaround - in a real app, you'd make achievements accessible
-        // or use a ViewModel to manage the data
-        return emptyList()
-    }
-}
-
-// Add this extension function to AchievementAdapter class
-fun AchievementAdapter.getCurrentAchievementsList(): List<Achievement> {
-    val field = this::class.java.getDeclaredField("achievements")
-    field.isAccessible = true
-    return field.get(this) as List<Achievement>
 }

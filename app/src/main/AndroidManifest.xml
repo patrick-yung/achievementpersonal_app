@@ -23,9 +23,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Achievementpersonal">
         <activity
-            android:name=".CameraActivity"
+            android:name=".PhotoAdapter"
+            android:exported="false" />
+        <!-- Update this line -->
+        <activity
+            android:name=".com.example.yungpakhongpatrick.achievementpersonal.CameraActivity"
             android:exported="false"
-            android:label="@string/title_activity_camera"
             android:theme="@style/Theme.Achievementpersonal" />
         <activity
             android:name=".HomeActivity"

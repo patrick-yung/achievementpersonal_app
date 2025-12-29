@@ -9,13 +9,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
-import android.widget.Button
-import android.widget.ImageView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import com.example.yungpakhongpatrick.achievementpersonal.R
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -28,63 +25,26 @@ class CameraActivity : AppCompatActivity() {
         const val EXTRA_ACHIEVEMENT_ID = "extra_achievement_id"
         const val EXTRA_ACHIEVEMENT_TITLE = "extra_achievement_title"
         const val EXTRA_REQUIRED_COUNT = "extra_required_count"
-
-        private var imageUri: Uri? = null
     }
-
-    private lateinit var cameraButton: Button
-    private lateinit var previewImageView: ImageView
-    private lateinit var confirmButton: Button
-    private lateinit var cancelButton: Button
 
     private var achievementId: Int = -1
     private var achievementTitle: String = ""
     private var requiredCount: Int = 1
     private var photosTaken: Int = 0
+    private val photoUris = mutableListOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_camera)
 
         // Get data from intent
         achievementId = intent.getIntExtra(EXTRA_ACHIEVEMENT_ID, -1)
         achievementTitle = intent.getStringExtra(EXTRA_ACHIEVEMENT_TITLE) ?: ""
         requiredCount = intent.getIntExtra(EXTRA_REQUIRED_COUNT, 1)
 
-        // Initialize views
-        cameraButton = findViewById(R.id.btn_open_camera)
-        previewImageView = findViewById(R.id.image_preview)
-        confirmButton = findViewById(R.id.btn_confirm)
-        cancelButton = findViewById(R.id.btn_cancel)
-
-        cameraButton.setOnClickListener {
-            if (checkCameraPermission()) {
-                openCamera()
-            } else {
-                requestCameraPermission()
-            }
-        }
-
-        confirmButton.setOnClickListener {
-            if (photosTaken >= requiredCount) {
-                val resultIntent = Intent()
-                resultIntent.putExtra("achievement_id", achievementId)
-                resultIntent.putExtra("completed", true)
-                resultIntent.putExtra("photos_taken", photosTaken)
-                setResult(Activity.RESULT_OK, resultIntent)
-                finish()
-            } else {
-                Toast.makeText(
-                    this,
-                    "Need to take $requiredCount photos. You've taken $photosTaken",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-
-        cancelButton.setOnClickListener {
-            setResult(Activity.RESULT_CANCELED)
-            finish()
+        if (checkCameraPermission()) {
+            openCamera()
+        } else {
+            requestCameraPermission()
         }
     }
 
@@ -107,12 +67,14 @@ class CameraActivity : AppCompatActivity() {
         val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
 
         // Create a file to save the image
-        imageUri = createImageUri()
+        val imageUri = createImageUri()
         imageUri?.let {
             intent.putExtra(MediaStore.EXTRA_OUTPUT, it)
+            startActivityForResult(intent, CAMERA_REQUEST_CODE)
+        } ?: run {
+            Toast.makeText(this, "Error creating image file", Toast.LENGTH_SHORT).show()
+            finish()
         }
-
-        startActivityForResult(intent, CAMERA_REQUEST_CODE)
     }
 
     private fun createImageUri(): Uri? {
@@ -143,6 +105,7 @@ class CameraActivity : AppCompatActivity() {
                     openCamera()
                 } else {
                     Toast.makeText(this, "Camera permission denied", Toast.LENGTH_SHORT).show()
+                    finish()
                 }
             }
         }
@@ -154,22 +117,47 @@ class CameraActivity : AppCompatActivity() {
             CAMERA_REQUEST_CODE -> {
                 if (resultCode == Activity.RESULT_OK) {
                     photosTaken++
-                    imageUri?.let { uri ->
-                        previewImageView.setImageURI(uri)
-                        previewImageView.visibility = ImageView.VISIBLE
 
-                        // Update UI
-                        cameraButton.text = "Take Photo ($photosTaken/$requiredCount)"
-
-                        if (photosTaken >= requiredCount) {
-                            cameraButton.isEnabled = false
-                            Toast.makeText(
-                                this,
-                                "Photo requirement met! Tap Confirm to complete achievement.",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
+                    // Get the URI of the saved photo
+                    val photoUri = data?.data
+                    if (photoUri != null) {
+                        photoUris.add(photoUri.toString())
+                    } else {
+                        // If URI is not in data, use the last created URI
+                        // In production, you should track the URI properly
+                        photoUris.add("photo_${achievementId}_$photosTaken")
                     }
+
+                    if (photosTaken >= requiredCount) {
+                        // Achievement completed
+                        val resultIntent = Intent()
+                        resultIntent.putExtra("achievement_id", achievementId)
+                        resultIntent.putExtra("completed", true)
+                        resultIntent.putExtra("photos_taken", photosTaken)
+                        // Pass photo URIs as a string array
+                        resultIntent.putExtra("photo_uris", photoUris.toTypedArray())
+                        setResult(Activity.RESULT_OK, resultIntent)
+                        finish()
+                    } else {
+                        // Need more photos
+                        Toast.makeText(
+                            this,
+                            "Photo $photosTaken/$requiredCount taken. Take another one?",
+                            Toast.LENGTH_SHORT
+                        ).show()
+
+                        // Continue taking photos
+                        openCamera()
+                    }
+                } else {
+                    // User cancelled
+                    val resultIntent = Intent()
+                    resultIntent.putExtra("achievement_id", achievementId)
+                    resultIntent.putExtra("completed", photosTaken >= requiredCount)
+                    resultIntent.putExtra("photos_taken", photosTaken)
+                    resultIntent.putExtra("photo_uris", photoUris.toTypedArray())
+                    setResult(Activity.RESULT_OK, resultIntent)
+                    finish()
                 }
             }
         }
